@@ -7,10 +7,12 @@ import {
   MeshBuilder,
   PointLight,
   Scene,
+  SceneLoader,
   StandardMaterial,
   TransformNode,
   Vector3
 } from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
 import {
   EXPERIENCE_ITEMS,
   ExperienceItem,
@@ -35,7 +37,8 @@ export type InteractableKind =
   | 'experience'
   | 'contact'
   | 'guestbook'
-  | 'helpbot';
+  | 'helpbot'
+  | 'mascot';
 
 export interface InteractableTarget {
   id: string;
@@ -421,6 +424,134 @@ export class MuseumBuilder {
     );
 
     this.buildHelpBotConcierge();
+    this.buildCatMascotExhibit();
+  }
+
+  private buildCatMascotExhibit(): void {
+    const pedX = 7.0;
+    const pedZ = 4.8;
+    const pedHeight = 0.75;
+
+    const pedestal = MeshBuilder.CreateCylinder(
+      'catMascotPedestal',
+      { height: pedHeight, diameterTop: 2.3, diameterBottom: 2.6, tessellation: 32 },
+      this.scene
+    );
+    pedestal.position.set(pedX, pedHeight / 2, pedZ);
+    const pedMat = new StandardMaterial('catMascotPedMat', this.scene);
+    pedMat.diffuseColor = new Color3(0.14, 0.17, 0.26);
+    pedMat.specularColor = new Color3(0.15, 0.15, 0.2);
+    pedestal.material = pedMat;
+
+    const accentRim = MeshBuilder.CreateTorus(
+      'catMascotRim',
+      { diameter: 2.32, thickness: 0.08, tessellation: 36 },
+      this.scene
+    );
+    accentRim.position.set(pedX, pedHeight, pedZ);
+    const rimMat = new StandardMaterial('catMascotRimMat', this.scene);
+    rimMat.diffuseColor = Color3.FromHexString('#F59E0B');
+    rimMat.emissiveColor = Color3.FromHexString('#F59E0B').scale(0.55);
+    accentRim.material = rimMat;
+    accentRim.isPickable = false;
+
+    const plaque = MeshBuilder.CreatePlane(
+      'catMascotPlaque',
+      { width: 3.1, height: 0.85 },
+      this.scene
+    );
+    plaque.position.set(pedX, 3.25, pedZ);
+    plaque.billboardMode = Mesh.BILLBOARDMODE_Y;
+    const plaqueTex = TextureFactory.createSignBannerTexture(
+      this.scene,
+      'PyaeFolio Studio Cat',
+      '3D Museum Mascot • Press E',
+      '#F59E0B'
+    );
+    const plaqueMat = new StandardMaterial('catMascotPlaqueMat', this.scene);
+    plaqueMat.diffuseTexture = plaqueTex;
+    plaqueMat.emissiveTexture = plaqueTex;
+    plaqueMat.backFaceCulling = false;
+    plaqueMat.disableLighting = true;
+    plaque.material = plaqueMat;
+
+    const { ringMesh, mat: ringMat } = this.createInteractiveFloorRing(
+      'ring-cat-mascot',
+      5.4,
+      3.2,
+      '#F59E0B',
+      1.8
+    );
+
+    const target: InteractableTarget = {
+      id: 'museum-cat-mascot',
+      kind: 'mascot',
+      title: 'PyaeFolio Studio Cat',
+      subtitle: '3D Museum Mascot Sculpture • Grand Rotunda',
+      accentColor: '#F59E0B',
+      position: new Vector3(5.4, 0, 3.2),
+      radius: 3.2,
+      floorRingMesh: ringMesh,
+      ringMaterial: ringMat
+    };
+    pedestal.metadata = { interactableId: target.id };
+    plaque.metadata = { interactableId: target.id };
+    this.interactables.push(target);
+
+    const catPivot = new TransformNode('catMascotPivot', this.scene);
+    catPivot.position.set(pedX, pedHeight, pedZ);
+
+    SceneLoader.ImportMeshAsync('', '/assets/', 'cat3dObject.glb', this.scene)
+      .then((result) => {
+        if (!result.meshes.length) return;
+        const rootMesh = result.meshes[0];
+        rootMesh.parent = catPivot;
+
+        // Ensure world matrices are updated before measuring bounding box
+        catPivot.computeWorldMatrix(true);
+        rootMesh.computeWorldMatrix(true);
+        for (const m of result.meshes) {
+          m.computeWorldMatrix(true);
+        }
+
+        const bounds = rootMesh.getHierarchyBoundingVectors(true);
+        const size = bounds.max.subtract(bounds.min);
+        const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+        const targetExtent = 2.05;
+        const scaleFactor = targetExtent / maxDim;
+
+        rootMesh.scaling.scaleInPlace(scaleFactor);
+        rootMesh.computeWorldMatrix(true);
+        const scaledBounds = rootMesh.getHierarchyBoundingVectors(true);
+        const scaledCenterX = (scaledBounds.min.x + scaledBounds.max.x) / 2;
+        const scaledCenterZ = (scaledBounds.min.z + scaledBounds.max.z) / 2;
+
+        // Place cat centered on the pedestal with its feet flush on top (before rotating pivot)
+        rootMesh.position.x += pedX - scaledCenterX;
+        rootMesh.position.z += pedZ - scaledCenterZ;
+        rootMesh.position.y += pedHeight - scaledBounds.min.y;
+
+        catPivot.rotation.y = Math.atan2(-pedX, -pedZ);
+
+        for (const m of result.meshes) {
+          m.isPickable = true;
+          m.metadata = { interactableId: target.id };
+        }
+
+        // Start any embedded glTF animation groups if present
+        if (result.animationGroups && result.animationGroups.length > 0) {
+          result.animationGroups[0].start(true);
+        }
+
+        // Gentle turntable rotation on the pedestal
+        this.scene.onBeforeRenderObservable.add(() => {
+          const dt = this.scene.getEngine().getDeltaTime() / 1000;
+          catPivot.rotation.y += dt * 0.25;
+        });
+      })
+      .catch((err) => {
+        console.warn('Failed to load cat3dObject.glb:', err);
+      });
   }
 
   private buildHelpBotConcierge(): void {

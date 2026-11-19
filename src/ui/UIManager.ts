@@ -980,7 +980,9 @@ export class UIManager {
             ? 'CAREER TIMELINE EXHIBIT'
             : target.kind === 'helpbot'
               ? 'AI MUSEUM CONCIERGE IN RANGE'
-              : 'INTERACTIVE KIOSK';
+              : target.kind === 'mascot'
+                ? '3D MUSEUM MASCOT IN RANGE'
+                : 'INTERACTIVE KIOSK';
     titleEl.textContent = target.title;
     subEl.textContent = target.subtitle;
   }
@@ -1228,6 +1230,25 @@ export class UIManager {
               </div>`
             : ''
         }
+      `;
+    } else if (target.kind === 'mascot') {
+      this.sfx.playChime(620, 920);
+      eyebrowEl.textContent = 'GRAND ROTUNDA • 3D MUSEUM MASCOT';
+      titleEl.textContent = '🐱 PyaeFolio Studio Cat';
+      bodyEl.innerHTML = `
+        <p class="dialog-lead">
+          Welcome to the Grand Rotunda! This 3D Studio Cat sculpture greets visitors arriving at Pyae Phyo Hlaing’s interactive portfolio museum.
+        </p>
+        <div class="case-study-grid">
+          <div class="case-study-box">
+            <h4>3D Asset Format</h4>
+            <p>Rendered live via Babylon.js glTF/GLB loader (<code>/assets/cat3dObject.glb</code>) with auto-normalized pedestal scale and turntable motion.</p>
+          </div>
+          <div class="case-study-box">
+            <h4>Curator Tip</h4>
+            <p>Explore the North Wing for 8 project exhibits (with <code>git blame</code>), East Wing for Skills, West Wing for Experience, and South Terrace for Contact &amp; CV.</p>
+          </div>
+        </div>
       `;
     } else if (target.kind === 'contact' && target.contactAction) {
       this.sfx.playChime(540, 820);
