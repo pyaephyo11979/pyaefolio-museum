@@ -1591,7 +1591,6 @@ export class UIManager {
     msgDiv.innerHTML = `
       <div class="chat-msg-meta">
         <span>🤖 PyaeBot (AI Guide)</span>
-        <span class="chat-source-tag gemini">✨ Querying Google AI Studio...</span>
       </div>
       <div class="chat-msg-text">Synthesizing response from PyaeFolio knowledge base...</div>
     `;
@@ -1613,16 +1612,7 @@ export class UIManager {
     const senderSpan = document.createElement('span');
     senderSpan.textContent = '🤖 PyaeBot (AI Guide)';
 
-    const sourceSpan = document.createElement('span');
-    sourceSpan.className = `chat-source-tag ${reply.source === 'gemini-api' ? 'gemini' : ''}`;
-    sourceSpan.textContent =
-      reply.source === 'gemini-api'
-        ? reply.modelUsed === 'gemini-3.5-flash-lite'
-          ? '✨ Google AI Studio • Gemini 3.5 Flash-Lite (429 Fallback)'
-          : '✨ Google AI Studio • Gemini 3.8 Flash'
-        : '⚡ Preserved Portfolio Q&A';
-
-    meta.append(senderSpan, sourceSpan);
+    meta.append(senderSpan);
     msgDiv.appendChild(meta);
 
     if (reply.errorNote) {

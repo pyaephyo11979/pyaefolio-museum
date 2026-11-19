@@ -12,7 +12,8 @@
     "@babylonjs/core": "^7.34.0",
     "@babylonjs/gui": "^7.34.0",
     "@babylonjs/loaders": "^7.54.3",
-    "@google/genai": "^3.2.0"
+    "@google/genai": "^3.2.0",
+    "openai": "^7.60.0"
   },
   "devDependencies": {
     "typescript": "^5.6.3",

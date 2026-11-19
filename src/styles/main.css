@@ -1495,21 +1495,6 @@ dialog::backdrop {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.chat-source-tag {
-  font-size: 0.62rem;
-  padding: 1px 7px;
-  border-radius: 99px;
-  background: rgba(16, 185, 129, 0.16);
-  color: #6ee7b7;
-  border: 1px solid rgba(52, 211, 153, 0.3);
-}
-
-.chat-source-tag.gemini {
-  background: rgba(56, 189, 248, 0.18);
-  color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.4);
-}
-
 .chat-msg-text {
   white-space: pre-line;
   color: #f1f5f9;
